@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Heures Supplémentaires</title>
+  <style>
+    /* ── CONFIG À MODIFIER ───────────────────────────────────────
+       Remplace les valeurs ci-dessous par les tiennes
+    ──────────────────────────────────────────────────────────── */
+    :root {
+      --api-key: "VOTRE_CLE_API_GRIST";
+      --doc-id: "gvb5A6pfc2J21CFv8jYXXX";   /* ID du document dans l'URL */
+      --table-id: "Heures_supplementaires";  /* ID exact de la table dans Grist */
+      --server: "https://grist.numerique.gouv.fr";
+
+      --bleu: #0063CB;
+      --bleu-clair: #E8F0FB;
+      --bleu-fonce: #003D7A;
+      --gris: #6B7280;
+      --gris-clair: #F5F7FA;
+      --rouge: #DC2626;
+      --vert: #16A34A;
+      --blanc: #FFFFFF;
+      --border: #D1D5DB;
+      --radius: 6px;
+      --shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Marianne", "Segoe UI", sans-serif;
+      background: var(--gris-clair);
+      padding: 16px;
+      font-size: 14px;
+      color: #1F2937;
+    }
+
+    .card {
+      background: var(--blanc);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--bleu-clair);
+    }
+
+    .card-header .icon {
+      width: 36px; height: 36px;
+      background: var(--bleu);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 18px; flex-shrink: 0;
+    }
+
+    .card-header h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--bleu-fonce);
+      line-height: 1.2;
+    }
+
+    .agent-name {
+      font-size: 12px;
+      color: var(--gris);
+      margin-top: 2px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .grid.full { grid-template-columns: 1fr; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    select, input[type="date"], textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 14px;
+      color: #1F2937;
+      background: var(--blanc);
+      transition: border-color 0.15s, box-shadow 0.15s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 30px;
+      cursor: pointer;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--bleu);
+      box-shadow: 0 0 0 3px rgba(0,99,203,0.12);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+      font-family: inherit;
+    }
+
+    .divider { height: 1px; background: var(--border); margin: 6px 0; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 11px;
+      background: var(--bleu);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 18px;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-submit:hover { background: var(--bleu-fonce); }
+    .btn-submit:active { transform: scale(0.98); }
+    .btn-submit:disabled { background: #9CA3AF; cursor: not-allowed; }
+
+    .message {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+    .message.success { background: #DCFCE7; color: var(--vert); display: block; }
+    .message.error   { background: #FEE2E2; color: var(--rouge); display: block; }
+
+    .config-warning {
+      background: #FEF3C7;
+      border: 1px solid #F59E0B;
+      color: #92400E;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      margin-bottom: 14px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="config-warning" id="configWarning">
+    ⚠️ Remplace <strong>VOTRE_CLE_API_GRIST</strong> et les IDs dans le code avant utilisation.
+  </div>
+
+  <div class="card-header">
+    <div class="icon">⏱</div>
+    <div>
+      <h2>Saisie des heures supplémentaires</h2>
+      <div class="agent-name" id="agentName">Chargement...</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="field">
+      <label>Crédit / Débit</label>
+      <select id="creditDebit">
+        <option value="">Sélectionner...</option>
+        <option value="Crédit">Crédit</option>
+        <option value="Débit">Débit</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Date Heures Supp</label>
+      <input type="date" id="dateHeuresSupp">
+    </div>
+  </div>
+
+  <div class="divider" style="margin-top:14px;"></div>
+
+  <div class="grid" style="margin-top:14px;">
+    <div class="field">
+      <label>Heure de début</label>
+      <select id="heureDebut">
+        <option value="">Sélectionner...</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Heure de fin</label>
+      <select id="heureFin">
+        <option value="">Sélectionner...</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid full" style="margin-top:14px;">
+    <div class="field">
+      <label>Commentaires</label>
+      <textarea id="commentaires" placeholder="Remarques éventuelles..."></textarea>
+    </div>
+  </div>
+
+  <button class="btn-submit" id="btnSubmit" onclick="submitForm()">Enregistrer</button>
+  <div class="message" id="message"></div>
+</div>
+
+<script>
+  // ══════════════════════════════════════════════════════════════
+  // ⚙️  CONFIGURATION — À MODIFIER
+  // ══════════════════════════════════════════════════════════════
+  const CONFIG = {
+    apiKey:  "4acb67de293a016d85106b7a0f52215d9b5e72f7",           // Paramètres → API → Clé API
+    docId:   "2C1foUKMoC29",        // ID dans l'URL du document
+    tableId: "Demande_de_Conges",         // ID exact de la table (pas le nom affiché)
+    server:  "https://grist.numerique.gouv.fr",
+
+    // Noms exacts des colonnes dans Grist (Column ID, pas le label affiché)
+    cols: {
+      agent:       "Nom_de_l_agent",   // Champ Référence vers Personnel
+      creditDebit: "Credit_Debit",     // Adapter si différent
+      date:        "Date_RC",
+      heureDebut:  "Heure_de_debut_RC",
+      heureFin:    "Heure_de_fin_RC",
+      commentaires:"Commentaires_RC"
+    }
+  };
+  // ══════════════════════════════════════════════════════════════
+
+  let agentRowId = null;
+
+  // Générer les créneaux de 05:00 à 00:00 toutes les 15 min
+  function generateTimeSlots() {
+    const slots = [];
+    for (let h = 5; h < 24; h++) {
+      for (let m = 0; m < 60; m += 15) {
+        slots.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+      }
+    }
+    slots.push("00:00");
+    return slots;
+  }
+
+  function populateTimeSelects() {
+    const slots = generateTimeSlots();
+    ["heureDebut","heureFin"].forEach(id => {
+      const sel = document.getElementById(id);
+      slots.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s; opt.textContent = s;
+        sel.appendChild(opt);
+      });
+    });
+  }
+
+  function showMessage(text, type) {
+    const el = document.getElementById("message");
+    el.textContent = text;
+    el.className = "message " + type;
+  }
+
+  // Grist SDK — réception de l'enregistrement sélectionné dans la table Personnel
+  function onGristRecord(record) {
+    if (!record) return;
+    agentRowId = record.id;
+    const nom = (record.Nom || "") + " " + (record.Prenom || "");
+    document.getElementById("agentName").textContent = nom.trim() || "Agent inconnu";
+  }
+
+  async function submitForm() {
+    const creditDebit = document.getElementById("creditDebit").value;
+    const date        = document.getElementById("dateHeuresSupp").value;
+    const heureDebut  = document.getElementById("heureDebut").value;
+    const heureFin    = document.getElementById("heureFin").value;
+    const commentaires= document.getElementById("commentaires").value;
+
+    if (!agentRowId)    return showMessage("Aucun agent sélectionné dans la table Personnel.", "error");
+    if (!creditDebit)   return showMessage("Veuillez sélectionner Crédit ou Débit.", "error");
+    if (!date)          return showMessage("Veuillez saisir une date.", "error");
+    if (!heureDebut)    return showMessage("Veuillez sélectionner une heure de début.", "error");
+    if (!heureFin)      return showMessage("Veuillez sélectionner une heure de fin.", "error");
+
+    const btn = document.getElementById("btnSubmit");
+    btn.disabled = true;
+    btn.textContent = "Enregistrement...";
+
+    // Convertir la date en timestamp (secondes) attendu par Grist pour les champs Date
+    const dateTs = Math.floor(new Date(date).getTime() / 1000);
+
+    const payload = { records: [{ fields: {
+      [CONFIG.cols.agent]:       agentRowId,  // ID numérique = référence correcte
+      [CONFIG.cols.creditDebit]: creditDebit,
+      [CONFIG.cols.date]:        dateTs,
+      [CONFIG.cols.heureDebut]:  heureDebut,
+      [CONFIG.cols.heureFin]:    heureFin,
+      [CONFIG.cols.commentaires]:commentaires
+    }}]};
+
+    try {
+      const url = `${CONFIG.server}/api/docs/${CONFIG.docId}/tables/${CONFIG.tableId}/records`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + CONFIG.apiKey
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (resp.ok) {
+        showMessage("✅ Heures supplémentaires enregistrées avec succès !", "success");
+        // Réinitialiser le formulaire
+        document.getElementById("creditDebit").value = "";
+        document.getElementById("dateHeuresSupp").value = "";
+        document.getElementById("heureDebut").value = "";
+        document.getElementById("heureFin").value = "";
+        document.getElementById("commentaires").value = "";
+      } else {
+        const err = await resp.json();
+        showMessage("Erreur : " + (err.error || resp.statusText), "error");
+      }
+    } catch(e) {
+      showMessage("Erreur réseau : " + e.message, "error");
+    }
+
+    btn.disabled = false;
+    btn.textContent = "Enregistrer";
+  }
+
+  // ── Init ──────────────────────────────────────────────────────
+  populateTimeSelects();
+
+  // Vérifier si la config par défaut n'a pas été modifiée
+  if (CONFIG.apiKey === "VOTRE_CLE_API_GRIST") {
+    document.getElementById("configWarning").style.display = "block";
+  }
+
+  // Connexion au SDK Grist pour recevoir la ligne sélectionnée
+  if (typeof grist !== "undefined") {
+    grist.ready({ requiredAccess: "read table" });
+    grist.onRecord(onGristRecord);
+  } else {
+    // Mode test hors Grist
+    document.getElementById("agentName").textContent = "Mode test (hors Grist)";
+    agentRowId = 1;
+  }
+</script>
+</body>
+</html>
